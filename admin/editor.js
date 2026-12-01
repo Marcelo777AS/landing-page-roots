@@ -154,11 +154,6 @@ async function vistaEditor(el) {
         <div class="ed__grupo">
           <button type="button" class="icon-btn" data-ed-deshacer title="Deshacer" aria-label="Deshacer">↶</button>
           <button type="button" class="icon-btn" data-ed-rehacer title="Rehacer" aria-label="Rehacer">↷</button>
-          <select class="ed__disp" data-ed-disp aria-label="Ver como">
-            <option value="escritorio">🖥️ Computadora</option>
-            <option value="tablet">📱 Tablet</option>
-            <option value="celular">📱 Celular</option>
-          </select>
           <button type="button" class="btn btn--ghost btn--small" data-ed-tema>🎨 Colores y fuentes</button>
         </div>
         <div class="ed__grupo">
@@ -193,7 +188,6 @@ async function vistaEditor(el) {
 
   el.querySelector("[data-ed-deshacer]").addEventListener("click", () => ed.gjs.UndoManager.undo());
   el.querySelector("[data-ed-rehacer]").addEventListener("click", () => ed.gjs.UndoManager.redo());
-  el.querySelector("[data-ed-disp]").addEventListener("change", (e) => ed.gjs.setDevice(e.target.value));
   el.querySelector("[data-ed-tema]").addEventListener("click", abrirTema);
   el.querySelector("[data-ed-guardar]").addEventListener("click", (e) => guardarBorrador(e.currentTarget));
   el.querySelector("[data-ed-preview]").addEventListener("click", vistaPrevia);
@@ -267,7 +261,10 @@ async function montar(el, contenido) {
   // Abre directamente los bloques, que es lo más útil
   gjs.Panels.getButton("views", "open-blocks")?.set("active", true);
 
-  gjs.on("update", () => marcarSucio());
+  // Solo cuenta como cambio si GrapesJS registró una edición real (no al terminar de cargar)
+  gjs.clearDirtyCount();
+  // (al terminar de cargar, GrapesJS avisa un "cambio" sin nada que deshacer: ese se ignora)
+  gjs.on("update", () => { if (gjs.getDirtyCount() > 0 && gjs.UndoManager.hasUndo()) marcarSucio(); });
   gjs.on("component:remove", (c) => {
     const id = c.getAttributes && c.getAttributes().id;
     if (id && gjs.getWrapper().find(`a[href="#${id}"]`).length) {
@@ -334,6 +331,7 @@ async function guardarBorrador(btn, auto = false) {
   ed.guardando = false;
   if (ok) {
     ed.sucio = false;
+    ed.gjs?.clearDirtyCount();
     pintarEstado(`${auto ? "Guardado automático" : "Borrador guardado"} · ${fecha(new Date().toISOString())}`);
   }
   return !!ok;

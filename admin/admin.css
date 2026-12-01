@@ -198,6 +198,10 @@ textarea { resize: vertical; min-height: 4.5rem; }
 .ed .gjs-three-bg { background-color: var(--c4); color: #fff; }
 .ed .gjs-four-color, .ed .gjs-four-color-h:hover { color: var(--c5); }
 .ed .gjs-block { width: calc(50% - 10px); min-height: 70px; font-size: .78rem; }
+/* Panel derecho (bloques, estilo, capas) más ancho para que se lean los nombres */
+.ed .gjs-cv-canvas { width: 76%; }
+.ed .gjs-pn-views-container, .ed .gjs-pn-views { width: 24%; }
+.ed .gjs-pn-options { right: 24%; }
 .tema-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
 .tema-color { display: flex; align-items: center; gap: .6rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 9px; font-size: .85rem; cursor: pointer; }
 .tema-color input { width: 2.2rem; height: 2.2rem; padding: 0; border: 0; background: none; cursor: pointer; }
