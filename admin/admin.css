@@ -164,6 +164,20 @@ textarea { resize: vertical; min-height: 4.5rem; }
 .empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
 .notice { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); font-size: .85rem; color: var(--muted); }
 
+/* ---------- Barra de publicación ---------- */
+.pubbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem;
+  margin: -0.5rem 0 1.5rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--panel);
+}
+.pubbar__txt { font-size: .88rem; color: var(--muted); }
+.pubbar__btns { display: flex; flex-wrap: wrap; gap: .45rem; }
+.pubbar.is-pending { border-color: var(--warn); background: rgba(224,178,92,.08); }
+.pubbar.is-pending .pubbar__txt { color: var(--warn); font-weight: 600; }
+.diff { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .35rem; font-size: .9rem; }
+.diff li { padding: .45rem .7rem; border-radius: 8px; background: var(--panel-2); }
+.diff b { font-weight: 600; }
+
 /* ---------- Biblioteca de imágenes ---------- */
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .9rem; }
 .tile { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); display: flex; flex-direction: column; }

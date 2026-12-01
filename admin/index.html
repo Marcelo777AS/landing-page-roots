@@ -69,6 +69,15 @@
         <h1 data-title>Panel</h1>
         <div class="topbar__actions" data-actions></div>
       </header>
+      <!-- Estado de publicación: borrador vs. lo que ven los clientes -->
+      <div class="pubbar" data-pubbar hidden>
+        <p class="pubbar__txt" data-pub-txt></p>
+        <div class="pubbar__btns">
+          <a class="btn btn--ghost btn--small" href="/index.html?borrador=1" target="_blank" rel="noopener" data-pub-preview>Vista previa ↗</a>
+          <a class="btn btn--ghost btn--small" href="#/historial">Historial</a>
+          <button type="button" class="btn btn--small" data-pub-btn>Publicar</button>
+        </div>
+      </div>
       <div class="view" data-view></div>
     </main>
   </div>

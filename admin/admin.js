@@ -56,6 +56,7 @@ async function accion(btn, fn, okMsg) {
   try {
     const r = await fn();
     if (okMsg) toast(okMsg);
+    revisarPublicacion();
     return r;
   } catch (err) {
     console.error(err);
@@ -159,6 +160,7 @@ async function entrar(user) {
   await cargarTodo();
   mostrar("app");
   render();
+  revisarPublicacion();
 }
 
 $("[data-login-form]").addEventListener("submit", async (e) => {
@@ -238,6 +240,7 @@ const RUTAS = {
   promociones: { titulo: "Promociones", vista: vistaPromociones },
   imagenes:    { titulo: "Imágenes",    vista: vistaImagenes },
   ajustes:     { titulo: "Ajustes",     vista: vistaAjustes },
+  historial:   { titulo: "Historial de publicaciones", vista: vistaHistorial },
 };
 
 function rutaActual() {
@@ -313,7 +316,7 @@ function vistaPanel(el) {
       </ul>
     </div>
 
-    <p class="notice">Los cambios de productos, precios, categorías, promociones y ajustes se guardan en la nube apenas tocas <strong>Guardar</strong>.</p>`;
+    <p class="notice">Cuando tocas <strong>Guardar</strong>, el cambio queda como <strong>borrador</strong>: los clientes todavía no lo ven. Revísalo con <strong>Vista previa</strong> y, cuando esté listo, toca <strong>Publicar</strong>.</p>`;
 
   el.querySelector("[data-nuevo-producto]").addEventListener("click", () => formProducto());
   el.querySelector("[data-nueva-promo]").addEventListener("click", () => formPromo());
@@ -340,6 +343,7 @@ function vistaProductos(el) {
       </select>
     </div>
     <div class="box"><ul class="list" data-lista></ul></div>`;
+  const ul = el.querySelector("[data-lista]");
 
   const pintar = () => {
     const t = filtroProd.texto.trim().toLowerCase();
@@ -352,7 +356,7 @@ function vistaProductos(el) {
         return oa - ob || a.orden - b.orden;
       });
 
-    el.querySelector("[data-lista]").innerHTML = lista.map((p) => {
+    ul.innerHTML = lista.map((p) => {
       const hermanos = state.prods.filter((x) => x.categoria_id === p.categoria_id).sort((a, b) => a.orden - b.orden);
       const i = hermanos.findIndex((x) => x.id === p.id);
       return `
@@ -948,6 +952,19 @@ async function vistaImagenes(el) {
     }
     if (borrar) {
       const img = state.imgs.find((i) => i.nombre === borrar.dataset.borrar);
+      // Si la página publicada usa esta foto, borrarla la rompería para los clientes
+      const publicada = await accion(null, () => leerPublicado());
+      if (publicada === undefined) return;
+      const enPublicada = (publicada?.contenido?.productos || []).filter((p) => p.imagen_url === img.url);
+      if (enPublicada.length) {
+        abrirModal("Todavía no se puede borrar", `
+          <div class="form">
+            <p>Los clientes ven esta foto en la página publicada, en: <strong>${h(enPublicada.map((p) => p.nombre).join(", "))}</strong>.</p>
+            <p>Para borrarla: quítala de esos platos (o cámbiala por otra), toca <strong>Publicar</strong> y después vuelve a borrarla.</p>
+            <div class="form-actions"><button type="button" class="btn" data-close>Entendido</button></div>
+          </div>`);
+        return;
+      }
       const u = state.prods.filter((p) => p.imagen_url === img.url);
       const si = await confirmar(
         "La imagen se va a borrar de forma permanente." +
@@ -1058,6 +1075,200 @@ function vistaAjustes(el) {
       filas.forEach((x) => (state.ajustes[x.clave] = x.valor));
       f.whatsapp.value = whatsapp;
     }, "Ajustes guardados");
+  });
+}
+
+/* =============================================================================
+   Publicación: borrador (lo que editas aquí) → versión publicada (lo que ven
+   los clientes). Cada publicación queda en el historial y se puede restaurar.
+   ============================================================================= */
+const pub = { pendiente: null, timer: null };
+
+async function leerPublicado() {
+  return q(sb.from("versiones_sitio").select("id, contenido, nota, publicado_en")
+    .eq("pagina", "catalogo").eq("estado", "publicado").maybeSingle());
+}
+
+// Revisa (con una pequeña espera, para agrupar varios cambios) si hay algo sin publicar
+function revisarPublicacion() {
+  if (!state.user) return;
+  clearTimeout(pub.timer);
+  pub.timer = setTimeout(async () => {
+    const { data, error } = await sb.rpc("catalogo_pendiente");
+    pub.pendiente = error ? "error" : !!data;
+    if (error) console.error(error);
+    pintarBarra();
+  }, 350);
+}
+
+function pintarBarra() {
+  const barra = $("[data-pubbar]");
+  const txt = $("[data-pub-txt]");
+  const btn = $("[data-pub-btn]");
+  barra.hidden = !state.user || pub.pendiente === null;
+  barra.classList.toggle("is-pending", pub.pendiente === true);
+  if (pub.pendiente === "error") {
+    txt.textContent = "⚠️ No se pudo revisar el estado de publicación. Revisa tu conexión.";
+    btn.disabled = true;
+  } else if (pub.pendiente) {
+    txt.textContent = "● Tienes cambios sin publicar. Los clientes todavía ven la versión anterior.";
+    btn.disabled = false;
+  } else {
+    txt.textContent = "✓ Todo publicado. Los clientes ven lo mismo que tienes aquí.";
+    btn.disabled = true;
+  }
+}
+
+$("[data-pub-btn]").addEventListener("click", () => abrirPublicar());
+
+// Lista en palabras simples qué cambió entre lo publicado (a) y el borrador (b)
+function resumenCambios(a, b) {
+  a = a || { categorias: [], productos: [], promociones: [], ajustes: {} };
+  const out = [];
+  const porId = (lista) => new Map((lista || []).map((x) => [x.id, x]));
+  const cat = (id, ...fuentes) => fuentes.map((f) => porId(f.categorias).get(id)?.nombre).find(Boolean) || "Sin categoría";
+
+  // Productos
+  const pa = porId(a.productos), pb = porId(b.productos);
+  for (const [id, p] of pb) {
+    const v = pa.get(id);
+    const n = `<b>${h(p.nombre)}</b>`;
+    if (!v) { out.push(`➕ Plato nuevo: ${n} (${money(p.precio)})`); continue; }
+    if (v.precio !== p.precio) out.push(`💲 ${n}: ${money(v.precio)} → ${money(p.precio)}`);
+    if (v.activo !== p.activo) out.push(p.activo ? `👁️ ${n} vuelve a mostrarse` : `🙈 ${n} se oculta`);
+    if (v.nombre !== p.nombre) out.push(`✏️ «${h(v.nombre)}» ahora se llama ${n}`);
+    if (v.categoria_id !== p.categoria_id) out.push(`🗂️ ${n} pasa a ${h(cat(p.categoria_id, b))}`);
+    const otros = [];
+    if ((v.descripcion || "") !== (p.descripcion || "")) otros.push("descripción");
+    if ((v.etiqueta || "") !== (p.etiqueta || "")) otros.push("etiqueta");
+    if ((v.imagen_url || "") !== (p.imagen_url || "")) otros.push("foto");
+    if (otros.length) out.push(`✏️ ${n}: cambia ${otros.join(", ")}`);
+  }
+  for (const [id, v] of pa) if (!pb.has(id)) out.push(`🗑️ Plato eliminado: <b>${h(v.nombre)}</b>`);
+  const ordenComun = (m, otro) => [...m.values()].filter((x) => otro.has(x.id)).sort((x, y) => x.orden - y.orden).map((x) => x.id).join();
+  if (ordenComun(pa, pb) !== ordenComun(pb, pa)) out.push("↕️ Cambia el orden de los platos");
+
+  // Categorías
+  const ca = porId(a.categorias), cb = porId(b.categorias);
+  for (const [id, c] of cb) {
+    const v = ca.get(id);
+    const n = `<b>${h(c.nombre)}</b>`;
+    if (!v) { out.push(`➕ Categoría nueva: ${n}`); continue; }
+    if (v.nombre !== c.nombre) out.push(`✏️ La categoría «${h(v.nombre)}» ahora se llama ${n}`);
+    if (v.activa !== c.activa) out.push(c.activa ? `👁️ La categoría ${n} vuelve a mostrarse` : `🙈 La categoría ${n} se oculta`);
+  }
+  for (const [id, v] of ca) if (!cb.has(id)) out.push(`🗑️ Categoría eliminada: <b>${h(v.nombre)}</b>`);
+  if (ordenComun(ca, cb) !== ordenComun(cb, ca)) out.push("↕️ Cambia el orden de las categorías");
+
+  // Promociones
+  const ra = porId(a.promociones), rb = porId(b.promociones);
+  for (const [id, r] of rb) {
+    const v = ra.get(id);
+    if (!v) out.push(`🏷️ Promoción nueva: <b>${h(r.nombre)}</b>`);
+    else if (JSON.stringify(v) !== JSON.stringify(r)) out.push(`🏷️ Cambia la promoción <b>${h(r.nombre)}</b>`);
+  }
+  for (const [id, v] of ra) if (!rb.has(id)) out.push(`🗑️ Promoción eliminada: <b>${h(v.nombre)}</b>`);
+
+  // Ajustes
+  const ja = a.ajustes || {}, jb = b.ajustes || {};
+  const nombres = { whatsapp: "Número de WhatsApp", costo_envio: "Costo de envío", restaurante: "Datos del local", ciudad: "Ciudad", moneda: "Moneda" };
+  for (const k of new Set([...Object.keys(ja), ...Object.keys(jb)])) {
+    if (JSON.stringify(ja[k]) === JSON.stringify(jb[k])) continue;
+    if (k === "costo_envio" && Number.isFinite(ja[k]) && Number.isFinite(jb[k])) out.push(`🛵 Costo de envío: ${money(ja[k])} → ${money(jb[k])}`);
+    else out.push(`⚙️ Cambia: ${h(nombres[k] || k)}`);
+  }
+  return out;
+}
+
+async function abrirPublicar() {
+  const datos = await accion($("[data-pub-btn]"), async () => {
+    const [publicado, actual] = await Promise.all([leerPublicado(), q(sb.rpc("catalogo_actual"))]);
+    return { publicado, actual };
+  });
+  if (!datos) return;
+  const cambios = resumenCambios(datos.publicado?.contenido, datos.actual);
+  if (!cambios.length) { toast("No hay cambios para publicar"); revisarPublicacion(); return; }
+
+  const body = abrirModal("Publicar cambios", `
+    <form class="form" data-form-pub>
+      <p>Esto es lo que van a ver los clientes desde ahora:</p>
+      <ul class="diff">${cambios.map((c) => `<li>${c}</li>`).join("")}</ul>
+      <p class="small"><a href="/index.html?borrador=1" target="_blank" rel="noopener">Ver la vista previa antes de publicar ↗</a></p>
+      <label class="field">
+        <span>Nota (opcional)</span>
+        <input name="nota" maxlength="120" placeholder="Ej.: Precios de diciembre" />
+      </label>
+      <div class="form-actions">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn" data-guardar>Publicar ahora</button>
+      </div>
+    </form>`, { wide: true });
+
+  body.querySelector("[data-form-pub]").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nota = e.currentTarget.nota.value.trim();
+    const ok = await accion(body.querySelector("[data-guardar]"), async () => {
+      await q(sb.rpc("publicar_catalogo", { p_nota: nota || null }));
+      return true;
+    }, "¡Publicado! Los clientes ya ven los cambios.");
+    if (ok) {
+      cerrarModal();
+      if (rutaActual() === "historial") render();
+    }
+  });
+}
+
+async function vistaHistorial(el) {
+  el.innerHTML = `<p class="empty">Cargando historial…</p>`;
+  const versiones = await accion(null, () => q(sb.from("versiones_sitio")
+    .select("id, estado, nota, publicado_en, creado_en, contenido")
+    .eq("pagina", "catalogo").neq("estado", "borrador")
+    .order("id", { ascending: false }).limit(30)));
+  if (!versiones) { el.innerHTML = `<p class="empty">No se pudo cargar el historial.</p>`; return; }
+
+  const pendiente = pub.pendiente === true;
+  el.innerHTML = `
+    <p class="notice" style="margin-bottom:1.2rem">Cada vez que tocas <strong>Publicar</strong> se guarda una copia aquí.
+      <strong>Restaurar</strong> trae esa versión de vuelta al panel como borrador: revisa y toca <strong>Publicar</strong> para que los clientes la vean.</p>
+    <div class="box">
+      <ul class="list">
+        ${versiones.map((v) => {
+          const n = (v.contenido?.productos || []).filter((p) => p.activo !== false).length;
+          const actual = v.estado === "publicado";
+          return `
+            <li class="row row--simple">
+              <div class="row__main">
+                <div class="row__title">${fecha(v.publicado_en || v.creado_en)} ${actual ? `<span class="badge badge--ok">La ven los clientes</span>` : ""}</div>
+                <div class="row__meta"><span>${h(v.nota || "Sin nota")}</span><span>${n} platos visibles</span></div>
+              </div>
+              <div class="row__actions">
+                ${actual
+                  ? (pendiente ? `<button type="button" class="btn btn--ghost btn--small" data-restaurar="${v.id}" data-descartar>Descartar cambios sin publicar</button>` : "")
+                  : `<button type="button" class="btn btn--ghost btn--small" data-restaurar="${v.id}">Restaurar</button>`}
+              </div>
+            </li>`;
+        }).join("") || `<li class="empty">Todavía no hay publicaciones.</li>`}
+      </ul>
+    </div>`;
+
+  el.querySelector(".list").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-restaurar]");
+    if (!b) return;
+    const v = versiones.find((x) => String(x.id) === b.dataset.restaurar);
+    const descartar = b.hasAttribute("data-descartar");
+    const si = await confirmar(descartar
+      ? "Se van a <strong>descartar todos los cambios que no publicaste</strong> y el panel vuelve a quedar igual que la página publicada."
+      : `El panel va a quedar igual que la versión del <strong>${fecha(v.publicado_en || v.creado_en)}</strong>.<br><br>` +
+        "Los clientes no ven nada hasta que toques <strong>Publicar</strong>." +
+        (pendiente ? "<br><br>⚠️ Perderás los cambios que todavía no publicaste." : ""),
+      { ok: descartar ? "Descartar cambios" : "Restaurar", peligro: true });
+    if (!si) return;
+    const ok = await accion(b, async () => {
+      await q(sb.rpc("restaurar_catalogo", { p_id: v.id }));
+      await cargarTodo();
+      return true;
+    }, descartar ? "Cambios descartados" : "Versión restaurada en el panel. Revisa y toca Publicar.");
+    if (ok) render();
   });
 }
 
