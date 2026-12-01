@@ -9,6 +9,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <!-- Editor visual: la página se oculta un instante mientras se aplica el diseño publicado.
+       Red de seguridad: a los 5 s se muestra igual y arranca el pedido, pase lo que pase. -->
+  <style>html{background:#170000}html.sitio-cargando body{opacity:0}</style>
+  <script>
+    document.documentElement.classList.add("sitio-cargando");
+    setTimeout(function () {
+      document.documentElement.classList.remove("sitio-cargando");
+      if (!window.ROOTS_PEDIDO_CARGADO) {
+        window.ROOTS_PEDIDO_CARGADO = true;
+        var s = document.createElement("script"); s.src = "script.js"; document.body.appendChild(s);
+      }
+    }, 5000);
+  </script>
 </head>
 <body>
 
@@ -275,6 +288,7 @@
 
   <script src="data.js"></script>
   <script src="catalogo.js"></script>
-  <script src="script.js"></script>
+  <!-- sitio.js aplica el diseño publicado y después carga script.js (la lógica del pedido) -->
+  <script src="sitio.js"></script>
 </body>
 </html>

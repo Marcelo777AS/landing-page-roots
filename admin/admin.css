@@ -178,6 +178,30 @@ textarea { resize: vertical; min-height: 4.5rem; }
 .diff li { padding: .45rem .7rem; border-radius: 8px; background: var(--panel-2); }
 .diff b { font-weight: 600; }
 
+/* ---------- Editor visual ---------- */
+.modo-editor .pubbar { display: none !important; }
+.modo-editor .main { padding-bottom: 1rem; }
+.modo-editor .topbar { margin-bottom: .8rem; }
+.ed { display: flex; flex-direction: column; gap: .7rem; }
+.ed__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.ed__grupo { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.ed__estado { font-size: .85rem; color: var(--muted); }
+.ed__estado.is-sucio { color: var(--warn); font-weight: 600; }
+.ed__disp { width: auto; padding: .38rem .6rem; font-size: .82rem; border-radius: 999px; }
+.ed__ayuda, .ed__aviso-movil { font-size: .8rem; }
+.ed__aviso-movil { display: none; border-color: var(--warn); }
+.ed__lienzo { height: calc(100vh - 230px); min-height: 460px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+#gjs { height: 100%; }
+/* GrapesJS con la paleta del panel */
+.ed .gjs-one-bg { background-color: var(--panel); }
+.ed .gjs-two-color { color: var(--ink); }
+.ed .gjs-three-bg { background-color: var(--c4); color: #fff; }
+.ed .gjs-four-color, .ed .gjs-four-color-h:hover { color: var(--c5); }
+.ed .gjs-block { width: calc(50% - 10px); min-height: 70px; font-size: .78rem; }
+.tema-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.tema-color { display: flex; align-items: center; gap: .6rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 9px; font-size: .85rem; cursor: pointer; }
+.tema-color input { width: 2.2rem; height: 2.2rem; padding: 0; border: 0; background: none; cursor: pointer; }
+
 /* ---------- Biblioteca de imágenes ---------- */
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .9rem; }
 .tile { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); display: flex; flex-direction: column; }
@@ -226,6 +250,9 @@ textarea { resize: vertical; min-height: 4.5rem; }
 /* ---------- Celular ---------- */
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; }
+  .ed__aviso-movil { display: block; }
+  .ed__ayuda { display: none; }
+  .ed__lienzo { height: calc(100vh - 300px); min-height: 380px; }
   .side {
     position: fixed; inset: auto 0 0 0; z-index: 40; height: auto; flex-direction: row; gap: 0;
     padding: .3rem .25rem calc(.3rem + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line);

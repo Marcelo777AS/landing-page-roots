@@ -81,6 +81,7 @@ async function leerBorrador() {
 function avisoBorrador(texto, error) {
   const div = document.createElement("div");
   div.setAttribute("role", "status");
+  div.setAttribute("data-aviso-borrador", "");
   // Franja arriba de todo (no tapa botones; se va al hacer scroll)
   div.style.cssText = "position:relative;z-index:9999;padding:8px 16px;text-align:center;" +
     "font:600 13px/1.35 system-ui,sans-serif;" + (error ? "background:#fff;color:#56070c;" : "background:#f2c14e;color:#170000;");

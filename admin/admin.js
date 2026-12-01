@@ -235,6 +235,7 @@ const siguienteOrden = (lista) => lista.reduce((m, x) => Math.max(m, x.orden || 
    ============================================================================= */
 const RUTAS = {
   panel:       { titulo: "Panel",       vista: vistaPanel },
+  editor:      { titulo: "Editor visual de la página", vista: (el) => vistaEditor(el) },
   productos:   { titulo: "Productos",   vista: vistaProductos },
   categorias:  { titulo: "Categorías",  vista: vistaCategorias },
   promociones: { titulo: "Promociones", vista: vistaPromociones },
@@ -251,6 +252,7 @@ function rutaActual() {
 function render() {
   if (!state.user) return;
   const r = rutaActual();
+  if (typeof salirEditor === "function") salirEditor(); // guarda y cierra el editor si estaba abierto
   $$("[data-route]").forEach((a) => a.classList.toggle("is-active", a.dataset.route === r));
   $("[data-title]").textContent = RUTAS[r].titulo;
   $("[data-actions]").innerHTML = "";
@@ -1111,10 +1113,10 @@ function pintarBarra() {
     txt.textContent = "⚠️ No se pudo revisar el estado de publicación. Revisa tu conexión.";
     btn.disabled = true;
   } else if (pub.pendiente) {
-    txt.textContent = "● Tienes cambios sin publicar. Los clientes todavía ven la versión anterior.";
+    txt.textContent = "● Tienes cambios del menú sin publicar. Los clientes todavía ven la versión anterior.";
     btn.disabled = false;
   } else {
-    txt.textContent = "✓ Todo publicado. Los clientes ven lo mismo que tienes aquí.";
+    txt.textContent = "✓ Menú publicado. Los clientes ven lo mismo que tienes aquí.";
     btn.disabled = true;
   }
 }
