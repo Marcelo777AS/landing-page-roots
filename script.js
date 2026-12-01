@@ -91,6 +91,12 @@ function renderCart() {
   const { subtotal, fee, total } = totals();
 
   $$("[data-cart-count]").forEach((el) => (el.textContent = count));
+  // "1 platillo" / "2 platillos": ajusta la palabra que sigue al número en la barra del carrito.
+  // (Se hace aquí y no en el HTML para que funcione también con los diseños publicados desde el editor.)
+  $$("[data-float-cart] [data-cart-count]").forEach((el) => {
+    const t = el.nextSibling;
+    if (t && t.nodeType === Node.TEXT_NODE) t.textContent = t.textContent.replace(/platillos?/i, count === 1 ? "platillo" : "platillos");
+  });
   $("[data-cart-empty]").hidden = count > 0;
   $("[data-cart-totals]").hidden = count === 0;
   $("[data-float-cart]").hidden = count === 0;
