@@ -19,6 +19,14 @@ const CONFIG = {
   // posición del repartidor se muestra en una barra de progreso.
   googleMapsApiKey: "",
 
+  // Base de datos en la nube (Supabase). La clave "publishable" es pública por diseño:
+  // solo permite LEER lo publicado. Las reglas de seguridad (RLS) impiden modificar
+  // datos sin iniciar sesión como administrador. Nunca poner aquí la clave secreta.
+  supabase: {
+    url: "https://irpayhsuzmotunsshece.supabase.co",
+    key: "sb_publishable_IOI7G6V3r_LzrVO_WxuvqQ_ZK-I6Z8e",
+  },
+
   // Minutos (desde que se registra el pedido) en que empieza cada etapa.
   // Mientras no haya un sistema de cocina conectado, el seguimiento se calcula con estos tiempos.
   stages: {

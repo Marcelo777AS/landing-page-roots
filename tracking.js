@@ -62,19 +62,27 @@ function renderStatic() {
     : `Comer en el local · ${order.pp || 1} persona(s)${order.h ? ` · llegada ${order.h}` : ""}`;
   $("[data-order-meta]").textContent = `${order.n} · ${meta}`;
 
-  const items = order.i.filter(([id]) => byId(id));
-  $("[data-order-items]").innerHTML = items
-    .map(([id, q]) => {
+  // Cada ítem: [id, cantidad, precio cobrado, nombre]. Los pedidos viejos solo
+  // traen [id, cantidad]: en ese caso se completan con el menú actual.
+  const items = order.i
+    .map(([id, q, precio, nombre]) => {
       const d = byId(id);
-      return `<li class="cart__item cart__item--compact">
-        <div class="cart__item-name">${q} × ${escapeHTML(d.name)}</div>
-        <div></div>
-        <div class="cart__item-total">${money(d.price * q)}</div>
-      </li>`;
+      const cant = Number(q) || 0;
+      const p = Number.isFinite(precio) ? precio : d?.price;
+      const n = typeof nombre === "string" && nombre ? nombre : d?.name;
+      return cant > 0 && Number.isFinite(p) && n ? { cant, precio: p, nombre: n } : null;
     })
+    .filter(Boolean);
+
+  $("[data-order-items]").innerHTML = items
+    .map((it) => `<li class="cart__item cart__item--compact">
+        <div class="cart__item-name">${it.cant} × ${escapeHTML(it.nombre)}</div>
+        <div></div>
+        <div class="cart__item-total">${money(it.precio * it.cant)}</div>
+      </li>`)
     .join("");
 
-  const subtotal = items.reduce((s, [id, q]) => s + byId(id).price * q, 0);
+  const subtotal = items.reduce((s, it) => s + it.precio * it.cant, 0);
   const fee = order.f || 0;
   $("[data-order-totals]").innerHTML = `
     <div><dt>Subtotal</dt><dd>${money(subtotal)}</dd></div>
@@ -257,6 +265,8 @@ if (!order) {
   $("[data-track]").hidden = false;
   document.title = `Pedido ${order.id} — Roots`;
   renderStatic();
+  // Con los ajustes de la nube (p. ej. número de WhatsApp actualizado) se refresca el detalle
+  if (window.catalogoListo) window.catalogoListo.then(renderStatic);
 
   if (CONFIG.googleMapsApiKey) {
     interactiveMap().catch(() => embedMap());
