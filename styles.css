@@ -683,6 +683,7 @@ p { margin: 0; }
 /* Solo se ven cuando un plato tiene foto o promoción cargada en el administrador. */
 .dish__img {
   width: calc(100% + 3rem);
+  max-width: none;
   margin: -1.5rem -1.5rem .5rem;
   aspect-ratio: 4 / 3;
   object-fit: cover;

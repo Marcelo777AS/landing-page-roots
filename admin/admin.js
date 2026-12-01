@@ -915,10 +915,12 @@ function conectarSubida(raiz, alSubir) {
 async function vistaImagenes(el) {
   el.innerHTML = `${htmlSubida()}<div data-galeria><p class="empty">Cargando imágenes…</p></div>`;
   conectarSubida(el, () => pintar());
+  // Se guarda la galería: si cambias de sección mientras algo carga, no hay error
+  const galeria = el.querySelector("[data-galeria]");
 
   const pintar = () => {
     const usos = (url) => state.prods.filter((p) => p.imagen_url === url).map((p) => p.nombre);
-    el.querySelector("[data-galeria]").innerHTML = state.imgs.length ? `
+    galeria.innerHTML = state.imgs.length ? `
       <div class="gallery">
         ${state.imgs.map((img) => {
           const u = usos(img.url);
@@ -937,7 +939,7 @@ async function vistaImagenes(el) {
 
   await accion(null, async () => { await cargarImagenes(); pintar(); });
 
-  el.querySelector("[data-galeria]").addEventListener("click", async (e) => {
+  galeria.addEventListener("click", async (e) => {
     const copiar = e.target.closest("[data-copiar]");
     const borrar = e.target.closest("[data-borrar]");
     if (copiar) {
