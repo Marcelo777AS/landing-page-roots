@@ -1258,7 +1258,7 @@ async function vistaHistorial(el) {
     const descartar = b.hasAttribute("data-descartar");
     const si = await confirmar(descartar
       ? "Se van a <strong>descartar todos los cambios que no publicaste</strong> y el panel vuelve a quedar igual que la página publicada."
-      : `El panel va a quedar igual que la versión del <strong>${fecha(v.publicado_en || v.creado_en)}</strong>.<br><br>` +
+      : `El panel va a quedar igual que la versión del <strong>${fecha(v.publicado_en || v.creado_en)}</strong><br><br>` +
         "Los clientes no ven nada hasta que toques <strong>Publicar</strong>." +
         (pendiente ? "<br><br>⚠️ Perderás los cambios que todavía no publicaste." : ""),
       { ok: descartar ? "Descartar cambios" : "Restaurar", peligro: true });
