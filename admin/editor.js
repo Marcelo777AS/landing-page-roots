@@ -275,7 +275,8 @@ async function montar(el, contenido) {
 
 function destruirEditor() {
   clearTimeout(ed.autoTimer);
-  if (ed.gjs) { try { ed.gjs.destroy(); } catch (e) { console.warn(e); } }
+  // Al cerrar, GrapesJS "quita" todos los elementos: se apagan los avisos para que no salten
+  if (ed.gjs) { try { ed.gjs.off(); ed.gjs.destroy(); } catch (e) { console.warn(e); } }
   ed.gjs = null;
 }
 
@@ -485,7 +486,7 @@ function salirEditor() {
       .then((ok) => ok && toast("Guardé tu borrador del editor"))
       .finally(() => {
         if (ed.gjs === g) destruirEditor();
-        else { try { g.destroy(); } catch {} }
+        else { try { g.off(); g.destroy(); } catch {} }
       });
   } else destruirEditor();
 }
