@@ -2,7 +2,7 @@
 
 // ---- Configuración: cambia estos datos por los reales ----
 const CONFIG = {
-  whatsapp: "5493870000000",  // Número de WhatsApp del local, con código de país y sin "+" ni espacios
+  whatsapp: "5493876140387",  // Número de WhatsApp del local, con código de país y sin "+" ni espacios
   deliveryFee: 2500,          // Costo de envío
   currency: "$",
   city: "Salta, Argentina",   // Se agrega a la dirección del cliente para ubicarla en el mapa
