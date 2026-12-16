@@ -11,7 +11,7 @@ function demoOrder() {
     t: Date.now(),
     m: "d",
     n: "Cliente demo",
-    a: "Av. Tavella, Barrio Cervera",
+    a: "Av. Monseñor Tavella y Av. Ex Combatientes de Malvinas",
     i: [["bife", 1], ["empanadas", 1], ["malbec", 1]],
     f: CONFIG.deliveryFee,
   };
