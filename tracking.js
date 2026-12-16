@@ -266,12 +266,15 @@ if (!order) {
   document.title = `Pedido ${order.id} — Roots`;
   renderStatic();
   // Con los ajustes de la nube (p. ej. número de WhatsApp actualizado) se refresca el detalle
-  if (window.catalogoListo) window.catalogoListo.then(renderStatic);
-
-  if (CONFIG.googleMapsApiKey) {
-    interactiveMap().catch(() => embedMap());
+  // El mapa se dibuja cuando ya llegaron los ajustes (dirección real del local)
+  const dibujarMapa = () => {
+    if (CONFIG.googleMapsApiKey) interactiveMap().catch(() => embedMap());
+    else embedMap();
+  };
+  if (window.catalogoListo) {
+    window.catalogoListo.then(renderStatic).catch(() => {}).then(dibujarMapa);
   } else {
-    embedMap();
+    dibujarMapa();
   }
 
   let timer = setInterval(() => { if (renderStatus().done) clearInterval(timer); }, 1000);

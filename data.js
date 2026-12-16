@@ -9,7 +9,7 @@ const CONFIG = {
 
   restaurant: {
     name: "Roots",
-    address: "Balcarce 123, Salta, Argentina",
+    address: "Avenida Joaquín V. González, RP26, Salta, Argentina",
     lat: -24.7859,
     lng: -65.4116,
   },
