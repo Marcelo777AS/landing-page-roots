@@ -201,6 +201,45 @@ function showOrderSent(order) {
   panel.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+// ---- Datos del cliente recordados (solo en su propio teléfono/computadora) ----
+const CLAVE_CLIENTE = "roots-cliente";
+const CAMPOS_CLIENTE = ["name", "phone", "address", "payment"];
+
+function guardarCliente(data) {
+  const guardado = {};
+  CAMPOS_CLIENTE.forEach((k) => { if (data[k] && String(data[k]).trim()) guardado[k] = String(data[k]).trim(); });
+  try { localStorage.setItem(CLAVE_CLIENTE, JSON.stringify(guardado)); } catch (_) {}
+}
+
+function completarCliente() {
+  const form = $("[data-order-form]");
+  let datos = null;
+  try { datos = JSON.parse(localStorage.getItem(CLAVE_CLIENTE) || "null"); } catch (_) {}
+  if (!form || !datos || !Object.keys(datos).length) return;
+
+  CAMPOS_CLIENTE.forEach((k) => {
+    const el = form.elements[k];
+    if (el && datos[k]) el.value = datos[k];
+  });
+
+  if ($("[data-cliente-aviso]", form)) return;
+  const aviso = document.createElement("p");
+  aviso.className = "form__hint muted";
+  aviso.setAttribute("data-cliente-aviso", "");
+  aviso.style.margin = "0 0 .75rem";
+  aviso.innerHTML = 'Completamos tus datos del último pedido. <button type="button" class="link-btn" data-cliente-borrar style="background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit">No soy yo / borrar mis datos</button>';
+  const fila = $(".form__row", form);
+  (fila ? fila.parentNode : form).insertBefore(aviso, fila || form.firstChild);
+
+  $("[data-cliente-borrar]", aviso).addEventListener("click", () => {
+    try { localStorage.removeItem(CLAVE_CLIENTE); } catch (_) {}
+    ["name", "phone", "address"].forEach((k) => { if (form.elements[k]) form.elements[k].value = ""; });
+    if (form.elements.payment) form.elements.payment.selectedIndex = 0;
+    aviso.remove();
+    toast("Listo, borramos tus datos de este dispositivo.");
+  });
+}
+
 function handleSubmit(e) {
   e.preventDefault();
   const form = e.currentTarget;
@@ -229,6 +268,7 @@ function handleSubmit(e) {
   window.open(url, "_blank", "noopener");
 
   localStorage.setItem("roots-last-order", encodeOrder(order));
+  guardarCliente(data);
   renderLastOrder();
   showOrderSent(order);
   toast("¡Pedido listo! Envíalo desde WhatsApp.");
@@ -264,6 +304,7 @@ renderTabs();
 renderMenu();
 updateMode();
 renderLastOrder();
+completarCliente();
 
 // 2) Cuando llega el catálogo de la nube, se actualiza el menú y se limpian del
 //    carrito los platos que ya no estén disponibles.
